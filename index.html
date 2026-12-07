@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لحبيبتي</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#1b1026; --wine:#3b1740; --rose:#f2a3b5; --gold:#e8c27a; --cream:#fdf3ee;
+  --serif:'Amiri',Georgia,serif; --sans:'Cairo',Tahoma,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--night);color:var(--cream);font-family:var(--sans);line-height:1.9;overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+main{position:relative;z-index:1}
+section{min-height:100vh;padding:12vh 6vw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+
+/* hero */
+.hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(3.2rem,12vw,8rem);line-height:1.2;color:var(--rose)}
+.hero p.sub{font-family:var(--serif);font-size:clamp(1.2rem,3.5vw,1.8rem);color:var(--gold);margin-top:.5rem}
+.timer{display:flex;gap:clamp(.6rem,3vw,1.8rem);margin-top:3rem;direction:rtl;flex-wrap:wrap;justify-content:center}
+.timer div{min-width:4.6rem}
+.timer b{display:block;font-family:var(--serif);font-size:clamp(2rem,7vw,3.6rem);color:var(--cream);font-weight:700;font-variant-numeric:tabular-nums}
+.timer span{font-size:.95rem;color:var(--rose)}
+.hint{margin-top:3.5rem;font-size:.9rem;opacity:.7}
+
+/* reasons */
+h2{font-family:var(--serif);font-size:clamp(2rem,6vw,3.2rem);color:var(--gold);margin-bottom:.4rem}
+.lead{opacity:.8;margin-bottom:2.5rem}
+.reasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;width:min(900px,100%)}
+.reasons button{font:inherit;color:inherit;cursor:pointer;background:var(--wine);border:1px solid rgba(242,163,181,.35);border-radius:999px 999px 18px 18px;padding:1.6rem 1rem;min-height:9rem;display:flex;align-items:center;justify-content:center;transition:background .3s,transform .3s}
+.reasons button:hover{transform:translateY(-4px)}
+.reasons button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.reasons button .heart{font-size:2rem;color:var(--rose)}
+.reasons button .txt{display:none;font-family:var(--serif);font-size:1.25rem;line-height:1.8}
+.reasons button.open{background:var(--rose);color:var(--night);border-color:var(--rose)}
+.reasons button.open .heart{display:none}
+.reasons button.open .txt{display:block}
+
+/* letter */
+.letter{background:var(--cream);color:#3a1d2c;max-width:640px;padding:3rem 2rem;border-radius:6px;font-family:var(--serif);font-size:1.4rem;line-height:2.1;text-align:right;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.letter p+p{margin-top:1rem}
+.letter .sig{margin-top:2rem;color:#9a2f58;font-weight:700}
+
+footer{position:relative;z-index:1;text-align:center;padding:3rem 1rem;color:var(--rose);font-family:var(--serif);font-size:1.3rem}
+/* تأثيرات */
+.hero h1{animation:rise 1.6s ease-out both,glow 3.5s ease-in-out 1.6s infinite}
+.hero .sub,.hero .timer,.hint{animation:rise 1.6s ease-out .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{text-shadow:0 0 12px rgba(242,163,181,.35)}50%{text-shadow:0 0 34px rgba(242,163,181,.9),0 0 70px rgba(232,194,122,.45)}}
+.reasons button .heart{display:inline-block;animation:beat 1.6s ease-in-out infinite}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.3)}30%{transform:scale(1)}45%{transform:scale(1.2)}}
+.letter p{opacity:0;transform:translateY(14px);transition:opacity 1s,transform 1s}
+.letter p.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.letter p{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main>
+
+<section class="hero">
+  <h1 id="name"></h1>
+  <p class="sub">السما فيها ملايين النجوم، وأنا ليّا نجمة واحدة</p>
+  <div class="timer" aria-label="الوقت منذ بداية قصتنا">
+    <div><b id="d">0</b><span>يوم</span></div>
+    <div><b id="h">0</b><span>ساعة</span></div>
+    <div><b id="m">0</b><span>دقيقة</span></div>
+    <div><b id="s">0</b><span>ثانية</span></div>
+  </div>
+  <p class="hint">دي المدة اللي بتنوّري فيها حياتي ↓</p>
+</section>
+
+<section>
+  <h2>ليه بحبك؟</h2>
+  <p class="lead">اضغطي على كل قلب</p>
+  <div class="reasons" id="reasons"></div>
+</section>
+
+<section>
+  <div class="letter" id="letter"></div>
+</section>
+
+</main>
+<footer id="foot"></footer>
+
+<script>
+/* ===== عدّلي هنا ===== */
+const NAME  = "نجوم";                        // اسمها
+const START = "2024-02-14T20:00:00";         // تاريخ بداية قصتكم
+const FROM  = "حبيبك";                       // اسمك في آخر الرسالة
+const REASONS = [
+  "ضحكتك بتصلّح يومي كله",
+  "طيبة قلبك مع كل الناس",
+  "لما بتسمعيني من غير ما تقاطعيني",
+  "عينيكي",
+  "إنك بتصدّقي فيّا حتى لما أنا مش مصدّق",
+  "طريقتك في الكلام عن حاجة بتحبيها",
+  "إنك بيتي"
+];
+const LETTER = [
+  "إلى أجمل ما حصل لي،",
+  "مش عارف أقولك قد إيه وجودك غيّر فيّا. معاكي بقيت أحسن، وأهدى، وأسعد.",
+  "شكرًا إنك اخترتيني، وبوعدك أفضل أختارك كل يوم."
+];
+/* ===================== */
+
+document.getElementById('name').textContent = NAME;
+document.getElementById('foot').textContent = "♥ " + NAME + " ♥";
+
+// عدّاد الوقت
+const pad=n=>String(n).padStart(2,'0');
+function tick(){
+  let diff=Math.max(0,Date.now()-new Date(START).getTime());
+  const sec=Math.floor(diff/1000);
+  document.getElementById('d').textContent=Math.floor(sec/86400);
+  document.getElementById('h').textContent=pad(Math.floor(sec%86400/3600));
+  document.getElementById('m').textContent=pad(Math.floor(sec%3600/60));
+  document.getElementById('s').textContent=pad(sec%60);
+}
+tick(); setInterval(tick,1000);
+
+// الأسباب
+const box=document.getElementById('reasons');
+REASONS.forEach(t=>{
+  const b=document.createElement('button');
+  b.innerHTML='<span class="heart">♥</span><span class="txt"></span>';
+  b.querySelector('.txt').textContent=t;
+  b.onclick=()=>b.classList.toggle('open');
+  box.appendChild(b);
+});
+
+// الرسالة
+const L=document.getElementById('letter');
+LETTER.forEach(t=>{const p=document.createElement('p');p.textContent=t;L.appendChild(p)});
+const sig=document.createElement('p');sig.className='sig';sig.textContent="— "+FROM;L.appendChild(sig);
+
+// سماء النجوم + التأثيرات
+const c=document.getElementById('sky'),x=c.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let stars=[],shoot=[],bits=[],floaters=[],mouse={x:-999,y:-999},nextShoot=0;
+const COLORS=['#f2a3b5','#e8c27a','#fdf3ee'];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function size(){c.width=innerWidth;c.height=innerHeight;
+  stars=Array.from({length:Math.min(140,innerWidth/6)},()=>({x:rnd(0,c.width),y:rnd(0,c.height),r:rnd(.3,1.9),p:rnd(0,6)}));
+  floaters=Array.from({length:10},()=>({x:rnd(0,c.width),y:rnd(0,c.height),s:rnd(10,24),v:rnd(.2,.6),p:rnd(0,6)}))}
+size(); addEventListener('resize',size);
+
+// انفجار قلوب ونجوم عند اللمس
+function burst(px,py,n){
+  for(let i=0;i<n;i++){const a=rnd(0,6.28),v=rnd(1.5,5);
+    bits.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,life:1,
+      ch:Math.random()<.6?'\u2665':'\u2605',s:rnd(12,26),col:COLORS[Math.random()*3|0]})}}
+addEventListener('pointerdown',e=>{if(!calm)burst(e.clientX,e.clientY,22)});
+// أثر لمعة وراء الماوس
+addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;
+  if(!calm&&Math.random()<.35)bits.push({x:e.clientX,y:e.clientY,vx:rnd(-.5,.5),vy:rnd(.2,1),life:.8,ch:'\u2726',s:rnd(8,14),col:'#e8c27a'})});
+
+function draw(t){
+  x.clearRect(0,0,c.width,c.height);
+  // نجوم تلمع وبتتوصل بخطوط لما الماوس يقرب
+  stars.forEach(s=>{
+    x.globalAlpha=calm?.7:.35+.55*Math.abs(Math.sin(t/1500+s.p));
+    x.fillStyle='#fdf3ee';x.beginPath();x.arc(s.x,s.y,s.r,0,6.3);x.fill();
+    const d=Math.hypot(s.x-mouse.x,s.y-mouse.y);
+    if(d<140){x.globalAlpha=(1-d/140)*.6;x.strokeStyle='#f2a3b5';x.lineWidth=.8;
+      x.beginPath();x.moveTo(s.x,s.y);x.lineTo(mouse.x,mouse.y);x.stroke()}
+  });
+  if(!calm){
+    // قلوب طايرة فوق ببطء
+    x.font='20px serif';x.fillStyle='#f2a3b5';
+    floaters.forEach(f=>{f.y-=f.v;if(f.y<-30){f.y=c.height+30;f.x=rnd(0,c.width)}
+      x.globalAlpha=.16;x.font=f.s+'px serif';x.fillText('\u2665',f.x+Math.sin(t/1200+f.p)*14,f.y)});
+    // شهاب
+    if(t>nextShoot){nextShoot=t+rnd(3500,7000);
+      shoot.push({x:rnd(c.width*.3,c.width),y:rnd(0,c.height*.4),vx:-rnd(9,14),vy:rnd(4,7),life:1})}
+    shoot=shoot.filter(m=>m.life>0);
+    shoot.forEach(m=>{m.x+=m.vx;m.y+=m.vy;m.life-=.018;
+      const g=x.createLinearGradient(m.x,m.y,m.x-m.vx*7,m.y-m.vy*7);
+      g.addColorStop(0,'rgba(253,243,238,'+m.life+')');g.addColorStop(1,'rgba(253,243,238,0)');
+      x.globalAlpha=1;x.strokeStyle=g;x.lineWidth=2;x.beginPath();x.moveTo(m.x,m.y);x.lineTo(m.x-m.vx*7,m.y-m.vy*7);x.stroke()});
+    // جزيئات الضغط
+    bits=bits.filter(b=>b.life>0);
+    bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.vy+=.08;b.life-=.016;
+      x.globalAlpha=Math.max(0,b.life);x.fillStyle=b.col;x.font=b.s+'px serif';x.fillText(b.ch,b.x,b.y)});
+    requestAnimationFrame(draw);
+  }
+}
+requestAnimationFrame(draw);
+
+// ظهور سطور الرسالة واحد ورا التاني
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){
+  document.querySelectorAll('#letter p').forEach((p,i)=>setTimeout(()=>p.classList.add('in'),i*900));io.disconnect()}}),{threshold:.35});
+io.observe(L);
+</script>
+</body>
+</html>
